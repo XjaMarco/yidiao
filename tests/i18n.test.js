@@ -14,8 +14,8 @@ test('le due lingue hanno le stesse voci, con gli stessi dati', () => {
 });
 
 test('ogni testo usato dalla pagina e dal codice esiste, e nessuno avanza', () => {
-  const page = [...read('index.html').matchAll(/data-(?:t|label)="(\w+)"/g)].map(m => m[1]);
-  const code = read('js/app.js') + read('js/diagrams.js');
+  const page = [...read('index.html').matchAll(/data-(?:t|label|placeholder)="(\w+)"/g)].map(m => m[1]);
+  const code = ['app', 'diagrams', 'library', 'tuner', 'metronome'].map(f => read(`js/${f}.js`)).join('');
   const used = new Set([...page, ...[...code.matchAll(/'(\w+)'/g)].map(m => m[1])]);
   for (const id of page) assert.ok(id in TEXTS.it, id);
   for (const [, id] of code.matchAll(/\b(?:t|say)\(\[?'(\w+)'/g)) assert.ok(id in TEXTS.it, id);

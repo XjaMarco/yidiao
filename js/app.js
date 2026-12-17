@@ -4,8 +4,11 @@ import { chordNotes } from './chords.js';
 import { DOUBT, fitToInk, refine } from './clusters.js';
 import { guitarSvg, pianoSvg } from './diagrams.js';
 import { language, pickLanguage, setLanguage, t } from './i18n.js';
+import { initLibrary, renderLibrary } from './library.js';
 import { recognize, reread, toReadingSize } from './ocr.js';
 import { fontsReady, grayscale, render } from './render.js';
+import { initTuner, renderTuner, stopTuner } from './tuner.js';
+import { initMetronome, renderMetronome, setSheetTempo } from './metronome.js';
 
 const $ = id => document.getElementById(id);
 const MAX_SIDE = 5000;
@@ -144,6 +147,7 @@ async function open(file) {
     return say('notImage', true);
   }
   if (run !== state.run) return;
+  location.hash = 'spartito';
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
   const source = document.createElement('canvas');
   source.width = ctx.canvas.width = Math.round(bitmap.width * scale);
@@ -154,6 +158,7 @@ async function open(file) {
   sctx.drawImage(bitmap, 0, 0, source.width, source.height);
   Object.assign(state, { source, name: file.name?.replace(/\.[^.]+$/, '') || t('sheet'), items: [], reading: null });
   setDrawing(false);
+  setSheetTempo(null);
   $('sheet').style.setProperty('--ratio', source.width / source.height);
   $('empty').hidden = true;
   $('name').textContent = state.name;
@@ -167,7 +172,8 @@ async function open(file) {
     const page = grayscale(canvas.getContext('2d'));
     state.reading = { page, zoom };
     const words = await recognize(canvas, p => run === state.run && say('reading', false, p * 0.8));
-    const { key, items } = detect(words, canvas.height);
+    const { key, items, tempo } = detect(words, canvas.height);
+    setSheetTempo(tempo);
     if (run === state.run) say('checking', false, 0.85);
     const refined = await refine(page, items, words, reread);
     if (run !== state.run) return;
@@ -207,6 +213,23 @@ addEventListener('drop', e => {
 
 // --- Finestra dell'accordo ---
 
+function drawChord(name) {
+  const { notes, bass } = chordNotes(name);
+  $('editor-notes').textContent = notes.map(n => n.name).join(' ') + (bass ? t('bass', bass.name) : '');
+  $('piano-view').innerHTML = pianoSvg(name);
+  $('guitar-view').innerHTML = guitarSvg(name);
+}
+
+/** Accordo della libreria: solo da guardare, nulla da correggere. */
+function showChord(name) {
+  $('editor-title').textContent = name;
+  drawChord(name);
+  $('diagrams').hidden = false;
+  $('fix').hidden = true;
+  $('editor').showModal();
+  $('close').focus();
+}
+
 function openEditor(item) {
   editing = item;
   const readable = !!parseChord(item.text);
@@ -216,12 +239,8 @@ function openEditor(item) {
   $('editor-title').textContent = !readable ? t('unread') : item.kind === 'key' ? t('keyTitle', now) : now;
   $('diagrams').hidden = !playable;
   $('editor-notes').textContent = '';
-  if (playable) {
-    const { notes, bass } = chordNotes(now);
-    $('editor-notes').textContent = notes.map(n => n.name).join(' ') + (bass ? t('bass', bass.name) : '');
-    $('piano-view').innerHTML = pianoSvg(now);
-    $('guitar-view').innerHTML = guitarSvg(now);
-  }
+  if (playable) drawChord(now);
+  $('fix').hidden = false;
 
   const { x0, y0, x1, y1 } = item.box;
   const pad = (y1 - y0) * 0.5, crop = $('crop');
@@ -340,16 +359,19 @@ $('share').onclick = async () => {
 function showLanguage(lang) {
   setLanguage(lang);
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'it';
-  document.title = t('title');
   $('description').content = t('description');
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
   for (const el of document.querySelectorAll('[data-label]')) el.ariaLabel = t(el.dataset.label);
+  for (const el of document.querySelectorAll('[data-placeholder]')) el.placeholder = t(el.dataset.placeholder);
   // Il pulsante porta all'altra lingua, quindi è scritto in quella.
   const other = lang === 'zh' ? ['it', 'IT', 'Passa all\'italiano'] : ['zh-CN', '中文', '切换到中文'];
   [$('lang').lang, $('lang').textContent, $('lang').ariaLabel] = other;
   if ($('from').options.length) $('from').options[0].text = t('choose');
   if (said) $('status').textContent = t(...said);
   update();
+  renderLibrary();
+  renderTuner();
+  renderMetronome();
 }
 
 // Senza accesso alla memoria del browser la scelta vale solo per questa visita.
@@ -361,6 +383,25 @@ $('lang').onclick = () => {
   showLanguage(lang);
 };
 
+// --- Pagine: lo spartito aperto resta com'è mentre si guarda altro ---
+
+const PAGES = { '#accordi': 'chords', '#accordatore': 'tuner', '#metronomo': 'metronome' };
+const pageOf = hash => PAGES[hash] ?? 'sheet';
+
+function showPage() {
+  const page = pageOf(location.hash);
+  document.body.dataset.page = page;
+  for (const a of document.querySelectorAll('nav a')) {
+    if (pageOf(a.hash) === page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+  if (page !== 'tuner') stopTuner();
+}
+addEventListener('hashchange', showPage);
+
+initLibrary(showChord);
+initTuner();
+initMetronome();
+showPage();
 showLanguage(pickLanguage(savedLanguage(), navigator.languages));
 setSourceKey(null);
 busy(true); // si attivano con il primo spartito

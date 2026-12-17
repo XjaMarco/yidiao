@@ -51,9 +51,9 @@ test('più segni sulla carta che lettere lette: dubbio, anche se due letture con
 });
 
 test('ignora stanghette, linee sotto la riga e parole', async () => {
-  const p = page([20, 10, 23, 120], [60, 74, 120, 76], letter(200), letter(216), letter(400));
-  const words = [{ text: '[Chorus]', x0: 195, y0: 48, x1: 235, y1: 72 }];
-  const result = await refine(p, [item('C', 400, 414)], words, async cuts => cuts.map(() => null));
+  const p = page([20, 10, 23, 120], [60, 74, 120, 76], letter(200), letter(216), letter(300), letter(400), letter(416));
+  const words = [{ text: '[Chorus]', x0: 195, y0: 48, x1: 235, y1: 72 }, { text: 'D.C.al.Fine', x0: 395, y0: 48, x1: 440, y1: 72 }];
+  const result = await refine(p, [item('C', 300, 314)], words, async cuts => cuts.map(() => null));
   assert.deepEqual(result.map(i => i.text), ['C']);
 });
 

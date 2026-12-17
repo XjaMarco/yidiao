@@ -1,7 +1,7 @@
 // Seconda lettura: sulle righe di accordi già trovate isola ogni gruppo di segni,
 // riconosce dalla forma ♭ e ♯ in apice (che l'OCR confonde) e fa rileggere il resto.
 import { parseChord } from './transpose.js';
-import { CHORD_LIKE, normalizeChord, restoreSlash } from './detect.js';
+import { CHORD_LIKE, normalizeChord, restoreSlash, DIRECTION } from './detect.js';
 
 export const DOUBT = 60; // sotto questa confidenza la lettura va controllata
 
@@ -169,8 +169,8 @@ export async function refine(page, items, words, reread, only = null) {
     const parens = known.length ? cluster.parts.filter(p => p.x0 < known[0].box.x0 - 1 || p.x1 > known[0].box.x1 + 1).length : 0;
     const trusted = known.length && plausible(known[0].text, cluster, parens);
     if (trusted && known[0].confidence >= DOUBT && !cluster.accidentals.length) continue;
-    // Scritte come "Chorus" accanto agli accordi.
-    if (!known.length && words.some(w => /[a-z]{4}/.test(w.text) && !CHORD_LIKE.test(w.text.replace(/^\W/, '')) && overlaps(w, cluster.box))) continue;
+    // Scritte come "Chorus" o "D.C. al Fine" accanto agli accordi.
+    if (!known.length && words.some(w => (DIRECTION.test(w.text) || /[a-z]{4}/.test(w.text)) && !CHORD_LIKE.test(w.text.replace(/^\W/, '')) && overlaps(w, cluster.box))) continue;
     tasks.push({ cluster, known: known[0], trusted });
   }
   const readings = await reread(tasks.map(t => cutCluster(page, t.cluster)));

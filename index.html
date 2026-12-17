@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>易调 Trasponi accordi</title>
+<title>易调</title>
 <meta name="description" id="description" content="Cambia tonalità agli accordi di uno spartito partendo dalla sua immagine.">
 <meta name="theme-color" content="#f7f7f8">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -14,15 +14,22 @@
 <link rel="preload" href="vendor/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-page="sheet">
 <aside>
   <header>
-    <h1><img src="icon-192.png" alt="" width="36" height="36"><span><span lang="zh">易调</span><small data-t="tagline">Trasponi accordi</small></span></h1>
+    <h1><img src="icon-192.png" alt="" width="36" height="36"><span lang="zh">易调</span></h1>
     <button type="button" id="lang" lang="zh-CN" aria-label="切换到中文">中文</button>
     <label class="button wide" id="pick"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-t="open">Apri immagine</span><input type="file" id="file" accept="image/*"></label>
   </header>
 
-  <section id="controls" aria-label="Tonalità" data-label="keys" hidden>
+  <nav aria-label="Pagine" data-label="nav">
+    <a href="#spartito"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z"/></svg><span data-t="navSheet">Spartito</span></a>
+    <a href="#accordi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM9.7 4v16M14.3 4v16M5 9.3h14M5 14.6h14"/></svg><span data-t="navChords">Accordi</span></a>
+    <a href="#accordatore"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v7a4 4 0 0 0 8 0V3M12 14v7"/></svg><span data-t="navTuner">Accordatore</span></a>
+    <a href="#metronomo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 18H5L9 3ZM12 15l5-8M8 15h8"/></svg><span data-t="navMetronome">Metronomo</span></a>
+  </nav>
+
+  <section id="controls" class="on-sheet" aria-label="Tonalità" data-label="keys" hidden>
     <label class="field"><span class="label" data-t="sourceKey">Tonalità dello spartito</span>
       <select id="from"></select>
     </label>
@@ -36,7 +43,7 @@
     </div>
   </section>
 
-  <div id="lists" hidden>
+  <div id="lists" class="on-sheet" hidden>
     <section id="doubts-box" hidden>
       <h2><span data-t="doubts">Da controllare</span> <span class="badge" id="doubts-count"></span></h2>
       <ul id="doubts"></ul>
@@ -47,21 +54,50 @@
     </section>
   </div>
 
-  <div id="card" hidden>
+  <div id="card" class="on-sheet" hidden>
     <p id="status" role="status"></p>
     <progress id="progress" max="1" value="0" aria-label="Lettura in corso" data-label="progress" hidden></progress>
     <button type="button" id="add" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M12 9v6M9 12h6"/></svg><span data-t="add">Aggiungi accordo</span></button>
   </div>
+
+  <section class="side on-chords">
+    <div class="field">
+      <span class="label" id="root-label" data-t="root">Fondamentale</span>
+      <div id="roots" role="group" aria-labelledby="root-label"></div>
+    </div>
+  </section>
+
+  <section class="side on-tuner">
+    <div class="field">
+      <span class="label" id="instrument-label" data-t="instrument">Strumento</span>
+      <div id="instruments" role="group" aria-labelledby="instrument-label">
+        <button type="button" data-instrument="guitar6" data-t="guitar6">Chitarra, 6 corde</button>
+        <button type="button" data-instrument="bass4" data-t="bass4">Basso, 4 corde</button>
+        <button type="button" data-instrument="bass5" data-t="bass5">Basso, 5 corde</button>
+        <button type="button" data-instrument="bass6" data-t="bass6">Basso, 6 corde</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="side on-metronome">
+    <div class="field">
+      <span class="label" id="meter-label" data-t="meter">Battiti per misura</span>
+      <div id="meters" role="group" aria-labelledby="meter-label">
+        <button type="button" data-beats="1">1</button><button type="button" data-beats="2">2</button><button type="button" data-beats="3">3</button><button type="button" data-beats="4">4</button>
+        <button type="button" data-beats="5">5</button><button type="button" data-beats="6">6</button><button type="button" data-beats="7">7</button>
+      </div>
+    </div>
+  </section>
 </aside>
 
 <main>
-  <div id="bar" hidden>
+  <div id="bar" class="bar on-sheet" hidden>
     <h2 id="name"></h2>
     <span id="change" class="chip"></span>
     <button type="button" id="share" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M6 12v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-7"/></svg><span data-t="share">Condividi</span></button>
     <button type="button" id="download" class="button dark"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg><span data-t="download">Scarica PNG</span></button>
   </div>
-  <div id="desk">
+  <div id="desk" class="on-sheet">
     <label id="empty" for="file">
       <strong data-t="emptyTitle">Apri l'immagine di uno spartito</strong>
       <span data-t="emptyText">Puoi anche trascinarla o incollarla qui. Resta sul tuo dispositivo.</span>
@@ -71,6 +107,52 @@
       <div id="marks"></div>
     </div>
   </div>
+
+  <section class="page on-chords" aria-labelledby="library-title">
+    <div class="bar">
+      <h2 id="library-title" data-t="libraryTitle">Libreria degli accordi</h2>
+      <input type="search" id="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-label="searchLabel" data-placeholder="search">
+    </div>
+    <div id="library-list"></div>
+  </section>
+
+  <section class="page on-tuner" aria-labelledby="tuner-title">
+    <div class="bar">
+      <h2 id="tuner-title"></h2>
+      <button type="button" id="mic" class="button dark"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM6 11a6 6 0 0 0 12 0M12 17v4"/></svg><span id="mic-text"></span></button>
+    </div>
+    <div id="tuner">
+      <div id="tuner-note"></div>
+      <p id="tuner-detail"></p>
+      <div id="gauge" aria-hidden="true"><div id="needle"></div></div>
+      <p id="tuner-message" role="status"></p>
+      <div class="tuner-strings">
+        <div class="strings-head"><h3 data-t="stringsTitle">Corde</h3><button type="button" id="auto" data-t="auto">Riconosci la corda</button></div>
+        <div id="strings"></div>
+        <p data-t="stringsHint">Tocca una corda per sentirne la nota e accordare solo quella.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="page on-metronome" aria-labelledby="metronome-title">
+    <div class="bar">
+      <h2 id="metronome-title" data-t="navMetronome">Metronomo</h2>
+      <button type="button" id="sheet-tempo" hidden><span id="sheet-tempo-text"></span></button>
+    </div>
+    <div id="metronome">
+      <div id="beats" aria-hidden="true"></div>
+      <div class="bpm-row">
+        <button type="button" id="slower" data-label="slower">−</button>
+        <p><span id="bpm"></span><small>BPM</small><span id="tempo-name"></span></p>
+        <button type="button" id="faster" data-label="faster">+</button>
+      </div>
+      <input type="range" id="bpm-range" step="1" data-label="bpmLabel">
+      <div class="metro-actions">
+        <button type="button" id="tap" data-t="tap">Batti il tempo</button>
+        <button type="button" id="play" class="button dark"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M7 4v16l13-8Z"/></svg><span id="play-text"></span></button>
+      </div>
+    </div>
+  </section>
 </main>
 
 <dialog id="editor" aria-labelledby="editor-title">

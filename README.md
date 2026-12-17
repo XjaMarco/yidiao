@@ -1,8 +1,8 @@
-# 易调 Trasponi accordi
+# 易调
 
-Pagina web che cambia tonalità agli accordi di uno spartito partendo dalla sua immagine. L'interfaccia è in italiano e cinese. Toccando un accordo si vede come suonarlo al pianoforte e alla chitarra. Melodia in numeri (jianpu) e testo restano invariati.
+Pagina web che cambia tonalità agli accordi di uno spartito partendo dalla sua immagine. Ci sono anche una libreria degli accordi , un accordatore per chitarra e basso (4, 5 e 6 corde) e un metronomo. L'interfaccia è in italiano e cinese. Toccando un accordo si vede come suonarlo al pianoforte e alla chitarra. Melodia in numeri (jianpu) e testo restano invariati.
 
-Tutto avviene nel browser: nessun server, nessuna API, l'immagine non lascia il dispositivo. Gli accordi sono letti da Tesseract, un OCR che gira in locale.
+Tutto avviene nel browser: nessun server, nessuna API, l'immagine e il suono del microfono non lasciano il dispositivo. Gli accordi sono letti da Tesseract, un OCR che gira in locale.
 
 ## Uso
 

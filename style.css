@@ -34,7 +34,7 @@ ul { list-style: none; }
 button, .button, select, #chord { font: inherit; letter-spacing: inherit; color: inherit; min-height: 2.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 0 .85rem; }
 button, .button, select { cursor: pointer; touch-action: manipulation; }
 button, .button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; font-weight: 500; white-space: nowrap; }
-.button, #bar button, #add { box-shadow: 0 1px 2px rgb(24 24 27 / .05); }
+.button, .bar button, #add { box-shadow: 0 1px 2px rgb(24 24 27 / .05); }
 .dark { background: var(--ink); border-color: var(--ink); color: #fff; }
 button:disabled, select:disabled { opacity: .45; cursor: default; }
 :focus-visible, .button:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -48,12 +48,24 @@ header { display: grid; grid-template-columns: 1fr auto; align-items: center; ga
 #pick { grid-column: 1 / -1; }
 h1 { display: flex; align-items: center; gap: .6rem; font-size: 1.3rem; font-weight: 650; line-height: 1; }
 h1 img { border-radius: 9px; }
-h1 small { display: block; margin-top: .3rem; font-size: .8125rem; font-weight: 400; color: var(--muted); }
 .wide { width: 100%; }
-#controls { display: grid; gap: 1.1rem; }
+#controls, .side { display: grid; gap: 1.1rem; }
+/* Ogni pagina mostra solo le sue parti. */
+body:not([data-page="sheet"]) .on-sheet, body:not([data-page="chords"]) .on-chords, body:not([data-page="tuner"]) .on-tuner, body:not([data-page="metronome"]) .on-metronome { display: none !important; }
+nav { display: grid; gap: .15rem; margin-inline: -.35rem; }
+nav a { display: flex; align-items: center; gap: .65rem; min-height: 2.75rem; padding: 0 .7rem; border-radius: 10px; color: inherit; text-decoration: none; font-weight: 500; }
+nav a[aria-current] { background: #e9e9ec; font-weight: 600; }
+@media (hover: hover) { nav a:not([aria-current]):hover { background: var(--soft); } }
 .field { display: grid; gap: .45rem; }
 select { width: 100%; font-weight: 600; }
-#keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; }
+#keys, #roots { display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; }
+#roots button { padding: 0; font-weight: 600; font-size: .8125rem; letter-spacing: -.02em; }
+#roots button[aria-pressed="true"], #instruments button[aria-pressed="true"], #meters button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+#instruments { display: grid; gap: .35rem; }
+#meters { display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; }
+#meters button { padding: 0; font-weight: 600; }
+/* Il metronomo suona anche dalle altre pagine: un punto lo ricorda. */
+body.ticking nav a[href="#metronomo"]::after { content: ""; width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: var(--accent); }
 #keys button { position: relative; padding: 0; font-weight: 600; }
 #keys button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--ink); }
 #keys .source::after { content: ""; position: absolute; bottom: .32rem; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
@@ -78,8 +90,8 @@ progress::-moz-progress-bar { background: var(--accent); }
 
 /* Pannello dello spartito */
 main { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-#bar { display: flex; align-items: center; gap: .6rem; padding: .6rem .7rem .6rem 1.1rem; border-bottom: 1px solid var(--line); }
-#name { font-size: 1.0625rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar { display: flex; align-items: center; gap: .6rem; padding: .6rem .7rem .6rem 1.1rem; border-bottom: 1px solid var(--line); }
+.bar h2 { font-size: 1.0625rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip { flex: none; margin-right: auto; display: inline-flex; align-items: center; gap: .45rem; padding: .25rem .6rem; border: 1px dashed #cfcfd4; border-radius: 8px; font-size: .8125rem; }
 .chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 #desk { flex: 1; min-height: 0; overflow: auto; container-type: size; }
@@ -98,6 +110,66 @@ main { min-width: 0; min-height: 0; display: flex; flex-direction: column; backg
 .mark.doubt { background: #ffc2cf; box-shadow: 0 0 0 1.5px var(--alert); }
 .mark.new { border: 2px dashed var(--accent); background: none; }
 @media (pointer: coarse) { .mark::after { inset: -14px -8px; } }
+
+/* Libreria e accordatore */
+.page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.page .bar { justify-content: space-between; }
+#search { font: inherit; width: min(17rem, 55%); min-height: 2.75rem; padding: 0 .85rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: inherit; }
+#search::placeholder { color: var(--muted); }
+#library-list { flex: 1; min-height: 0; overflow-y: auto; padding: 1.1rem; display: grid; align-content: start; gap: 1.6rem; }
+h3 { margin: 0; font-size: .9375rem; font-weight: 600; }
+#library-list h3 { margin-bottom: .6rem; }
+.entries { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: .7rem; }
+.entry { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; align-content: start; gap: .2rem 1rem; padding: .85rem; border-radius: 12px; text-align: left; white-space: normal; font-weight: 400; }
+.entry-title { grid-column: 1 / -1; display: flex; align-items: baseline; gap: .6rem; }
+.entry-title strong { font-size: 1.3rem; font-weight: 650; letter-spacing: -.02em; }
+.entry-title span, .entry-notes { color: var(--muted); font-size: .875rem; }
+.entry-notes { grid-column: 1 / -1; margin-bottom: .5rem; word-spacing: .3em; }
+.entry svg { display: block; width: 100%; height: auto; }
+.entry-guitar svg { margin-top: -.6rem; }
+#tuner { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: safe center; justify-items: center; gap: 1.75rem; padding: 1.5rem 1.1rem; text-align: center; }
+#tuner-note { font-size: clamp(6rem, 22vmin, 12rem); line-height: 1; font-weight: 650; letter-spacing: -.05em; color: #b4b4bb; }
+#tuner-note sub { font-size: .3em; letter-spacing: 0; font-weight: 500; vertical-align: -.1em; }
+#tuner.heard #tuner-note { color: var(--ink); }
+#tuner.in-tune #tuner-note { color: #15803d; }
+#tuner-detail { min-height: 1.5em; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Da -50 a +50 centesimi di semitono: 1cqw = 1 centesimo. */
+#gauge { position: relative; width: min(100%, 36rem); height: 5.5rem; container-type: inline-size; background:
+  linear-gradient(#dcf3e3, #dcf3e3) center / 8% 100% no-repeat,
+  linear-gradient(#b4b4bb, #b4b4bb) 100% 100% / 1.5px 45% no-repeat,
+  repeating-linear-gradient(90deg, #b4b4bb 0 1.5px, transparent 1.5px 10%) 0 100% / 100% 45% no-repeat; }
+#gauge::after { content: ""; position: absolute; inset: 0 auto 0 calc(50% - 1px); width: 2px; background: var(--ink); }
+#needle { position: absolute; z-index: 1; left: calc(50% - 4px); top: 0; width: 8px; height: 100%; border-radius: 4px; background: var(--accent); opacity: 0; transition: transform .12s linear, opacity .2s; }
+#tuner.heard #needle { opacity: 1; }
+#tuner.in-tune #needle { background: #16a34a; }
+#tuner-message { min-height: 3em; max-width: 30rem; font-size: 1.125rem; font-weight: 500; }
+.tuner-strings { width: min(100%, 36rem); display: grid; gap: .7rem; }
+.strings-head { display: flex; align-items: center; justify-content: space-between; }
+#auto[aria-pressed="true"] { background: #e9e9ec; }
+#strings { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .4rem; }
+#strings button { flex-direction: column; gap: .1rem; padding: .7rem 0; }
+#strings strong { font-size: 1.375rem; font-weight: 600; line-height: 1.2; }
+#strings small, .tuner-strings p { color: var(--muted); font-size: .8125rem; }
+#strings sub { font-size: .55em; font-weight: 500; }
+#strings .active { border-color: var(--ink); }
+#strings [aria-pressed="true"] { border-color: var(--accent); background: #fff3ec; }
+
+#metronome { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: safe center; justify-items: center; gap: 2.2rem; padding: 1.5rem 1.1rem; }
+#beats { display: flex; gap: .9rem; }
+.dot { width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--soft); border: 2px solid var(--line); transition: background .06s; }
+.dot.first { border-color: #c9c9cf; }
+.dot.on { background: var(--ink); border-color: var(--ink); }
+.dot.first.on { background: var(--accent); border-color: var(--accent); }
+.bpm-row { display: flex; align-items: center; gap: 1.5rem; }
+.bpm-row p { display: grid; justify-items: center; min-width: 13rem; }
+#bpm { font-size: clamp(5.5rem, 18vmin, 9rem); line-height: 1; font-weight: 650; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.bpm-row small { font-family: "Geist Mono", ui-monospace, monospace; color: var(--muted); }
+#tempo-name { margin-top: .4rem; font-size: 1.125rem; font-weight: 500; }
+#slower, #faster { width: 4rem; height: 4rem; border-radius: 50%; padding: 0; font-size: 1.75rem; font-weight: 400; }
+#bpm-range { width: min(100%, 32rem); accent-color: var(--accent); height: 2.75rem; }
+.metro-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; width: min(100%, 32rem); }
+.metro-actions button { min-height: 3.5rem; font-size: 1.0625rem; }
+#play.playing { background: var(--accent); border-color: var(--accent); color: var(--ink); }
 
 /* Verticale: la pagina si vede intera, senza scorrere. */
 @media (orientation: portrait) and (min-width: 46rem) {
@@ -130,20 +202,36 @@ summary::-webkit-details-marker { display: none; }
   aside { display: contents; }
   header { order: 0; display: flex; gap: .5rem; align-items: center; padding: .6rem .75rem; }
   h1 { margin-right: auto; }
-  h1 small { display: none; }
   .wide { width: auto; }
   main { order: 1; flex: 1; border-radius: 0; border-width: 1px 0; overflow: visible; }
-  #bar { padding: .5rem .75rem; }
+  nav { order: 0; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0; padding: 0 .5rem .5rem; }
+  nav a { justify-content: center; gap: .4rem; padding: 0 .3rem; font-size: .875rem; }
+  #library-list, #tuner { overflow: visible; }
+  #library-list { padding: .9rem .75rem; }
+  .entries { grid-template-columns: minmax(0, 1fr); }
+  #tuner, #metronome { gap: .7rem; padding: .9rem .75rem; }
+  #metronome { gap: 1.4rem; }
+  #meters { grid-template-columns: repeat(7, 1fr); }
+  nav { grid-template-columns: repeat(4, 1fr); }
+  nav a { flex-direction: column; gap: .1rem; min-height: 3.2rem; font-size: .75rem; }
+  body.ticking nav a[href="#metronomo"]::after { position: absolute; margin: -2.2rem 0 0 2rem; }
+  nav a { position: relative; }
+  #tuner-note { font-size: 5.5rem; }
+  #gauge { height: 4rem; }
+  #tuner-message { font-size: 1rem; }
+  .side { order: 3; position: sticky; bottom: 0; z-index: 1; padding: .6rem .75rem max(.7rem, env(safe-area-inset-bottom)); background: var(--panel); }
+  #instruments { grid-template-columns: 1fr 1fr; }
+  .bar { padding: .5rem .75rem; }
   #bar #name { display: none; }
-  #bar button { padding: 0 .7rem; }
+  .bar button { padding: 0 .7rem; }
   #desk { container-type: normal; overflow: visible; }
-  #empty { height: auto; min-height: calc(100dvh - 7rem); }
+  #empty { height: auto; min-height: calc(100dvh - 10.5rem); }
   #lists { display: none; }
   #card { order: 2; margin: 0; border-width: 0; border-radius: 0; padding: .7rem .75rem 0; grid-template-columns: 1fr auto; align-items: center; }
   progress { grid-column: 1 / -1; grid-row: 2; }
   #controls { order: 3; position: sticky; bottom: 0; z-index: 1; gap: .5rem; padding: .6rem .75rem max(.7rem, env(safe-area-inset-bottom)); background: var(--panel); }
   .field:has(select) { grid-template-columns: 1fr 6rem; align-items: center; }
-  #keys { grid-template-columns: repeat(6, 1fr); }
+  #keys, #roots { grid-template-columns: repeat(6, 1fr); }
   .pair button { min-height: 2.5rem; }
   #diagrams { grid-template-columns: minmax(0, 1fr); }
   #guitar-view svg { max-height: 12rem; }

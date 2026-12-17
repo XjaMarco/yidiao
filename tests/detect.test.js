@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { detect, normalizeChord } from '../js/detect.js';
+import { DIRECTION, detect, normalizeChord } from '../js/detect.js';
 
 const load = n => JSON.parse(readFileSync(new URL(`./fixtures/${n}.json`, import.meta.url)));
 const EXPECTED = [
@@ -48,6 +48,20 @@ test('altri spartiti: tonalità e accordi letti già sulla pagina', () => {
   }
 });
 
+test('indicazioni come "D.C. al Fine" non fanno scartare la riga di accordi', () => {
+  // Ultima riga: C D Bm Em Am A/C# D, con "D.C.al.Fine" in fondo e A/C# letto "ACE".
+  const last = detect(load('campione5'), 1594).items.filter(i => i.kind === 'chord' && i.box.y0 > 1400);
+  assert.deepEqual(last.filter(i => i.confidence >= 60).map(i => i.text), ['C', 'D', 'Bm', 'Em', 'Am', 'D']);
+  assert.equal(last.filter(i => i.confidence < 60).length, 1); // A/C#: verrà riletto
+  for (const text of ['D.C. al Fine', 'D.S.', 'DC', 'Fine', 'To Coda', 'Coda', 'rit.', '【Chorus】', 'Bridge']) assert.ok(DIRECTION.test(text), text);
+  for (const text of ['D', 'Dsus4', 'D/C', 'Dm', 'C', 'Bb', 'Em']) assert.ok(!DIRECTION.test(text), text);
+});
+
+test('tempo scritto in alto', () => {
+  const tempos = [['campione', 1809], ['campione2', 1810], ['campione3', 1810], ['campione4', 1500]].map(([n, h]) => detect(load(n), h).tempo);
+  assert.deepEqual(tempos, [74, 150, 78, null]);
+});
+
 test('bemolle in apice letto come lettera, e tonalità scritta "1=bB"', () => {
   const sym = (text, x0, y0 = 50, y1 = 70) => ({ text, x0, x1: x0 + 9, y0, y1 });
   const word = symbols => ({ text: symbols.map(s => s.text).join(''), confidence: 80, x0: symbols[0].x0, x1: symbols.at(-1).x1, y0: Math.min(...symbols.map(s => s.y0)), y1: 70, symbols });
@@ -57,5 +71,5 @@ test('bemolle in apice letto come lettera, e tonalità scritta "1=bB"', () => {
 });
 
 test('pagina senza accordi', () => {
-  assert.deepEqual(detect([], 1000), { key: null, items: [] });
+  assert.deepEqual(detect([], 1000), { key: null, items: [], tempo: null });
 });

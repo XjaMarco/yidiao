@@ -48,6 +48,9 @@ const median = list => list.toSorted((a, b) => a - b)[Math.floor(list.length / 2
 // Letto male, ma di certo un accordo: conta per riconoscere la riga, poi verrà riletto.
 export const CHORD_LIKE = /^[A-G].{0,3}(?:s[uo]s|maj|dim|aug|add|m\d|\/[A-G])/;
 
+// Indicazioni scritte tra gli accordi ("D.C. al Fine", "【Chorus】"): non contano né a favore né contro la riga.
+export const DIRECTION = /^(?:[【[(]?(?:Chorus|Verse|Bridge|Intro|Outro|Interlude|Ending|Tag|Pre-?Chorus)[】\])]?|D\.?\s?[CS]\b.*|D\.[CS]\..*|.*\b(?:Fine|Coda)\b.*|al|rit\.?|rall\.?)$/;
+
 function groupRows(words) {
   const rows = [];
   for (const w of words.toSorted((a, b) => a.y0 + a.y1 - b.y0 - b.y1)) {
@@ -106,6 +109,15 @@ function findTitleKey(words, key, pageHeight) {
   return null;
 }
 
+// "♩=74" in alto: l'OCR legge la nota come J, e o niente.
+function findTempo(words, pageHeight) {
+  for (const w of words) {
+    const m = /^.{0,2}=\s*(\d{2,3})$/.exec(w.text);
+    if (m && w.y0 < pageHeight * 0.3 && +m[1] >= 30 && +m[1] <= 250) return +m[1];
+  }
+  return null;
+}
+
 export function detect(words, pageHeight) {
   const found = [];
   for (const row of groupRows(words)) {
@@ -114,6 +126,7 @@ export function detect(words, pageHeight) {
     for (const raw of row.words) {
       const w = withoutOuterParens(raw);
       const text = normalizeChord(readRaised(w));
+      if (DIRECTION.test(w.text)) continue;
       chars += w.text.length;
       if (!parseChord(text)) {
         if (CHORD_LIKE.test(text)) chordChars += w.text.length;
@@ -143,5 +156,5 @@ export function detect(words, pageHeight) {
     const title = findTitleKey(words, keyItem.text, pageHeight);
     if (title) items.push(title);
   }
-  return { key: keyItem?.text ?? null, items };
+  return { key: keyItem?.text ?? null, items, tempo: findTempo(words, pageHeight) };
 }

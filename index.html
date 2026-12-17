@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trasponi accordi</title>
+<meta name="description" content="Cambia tonalità agli accordi di uno spartito partendo dalla sua immagine.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23ffe04a'/><text x='16' y='24' font-family='Calibri,sans-serif' font-size='24' font-weight='700' text-anchor='middle' fill='%2317324d'>G</text></svg>">
+<link rel="preload" href="vendor/fonts/carlito-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Trasponi accordi</h1>
+  <label class="button" id="pick">Apri immagine<input type="file" id="file" accept="image/*"></label>
+</header>
+
+<main>
+  <section id="desk" aria-label="Spartito">
+    <label id="empty" for="file">
+      <strong>Apri l'immagine di uno spartito</strong>
+      <span>Puoi anche trascinarla o incollarla qui. Resta sul tuo dispositivo.</span>
+    </label>
+    <div id="sheet" hidden>
+      <canvas id="canvas"></canvas>
+      <div id="marks"></div>
+    </div>
+  </section>
+
+  <section id="controls" aria-label="Tonalità" hidden>
+    <p id="status" role="status"></p>
+    <label class="field">Tonalità dello spartito
+      <select id="from"></select>
+    </label>
+    <div class="field">
+      <span id="to-label">Nuova tonalità</span>
+      <div class="picker">
+        <button type="button" id="down" aria-label="Abbassa di un semitono">−1</button>
+        <div id="piano" role="group" aria-labelledby="to-label"></div>
+        <button type="button" id="up" aria-label="Alza di un semitono">+1</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" id="add" aria-pressed="false">Aggiungi accordo</button>
+      <button type="button" id="share" hidden>Condividi</button>
+      <button type="button" id="download" class="button">Scarica PNG</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="editor" aria-labelledby="editor-title">
+  <form method="dialog">
+    <h2 id="editor-title">Accordo nello spartito</h2>
+    <canvas id="crop"></canvas>
+    <label for="chord">Scrivilo come appare nell'originale</label>
+    <input id="chord" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p id="editor-error" role="alert"></p>
+    <div class="actions">
+      <button type="button" id="remove">Non è un accordo</button>
+      <button type="submit" class="button">Salva</button>
+    </div>
+  </form>
+</dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

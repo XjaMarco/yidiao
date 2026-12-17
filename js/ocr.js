@@ -1,84 +1,72 @@
 import Tesseract from '../vendor/tesseract/tesseract.esm.min.js';
 
 const vendor = path => new URL(`../vendor/${path}`, import.meta.url).href;
-const SPARSE_TEXT = '11';
-const SINGLE_WORD = '8';
+// Modi di lettura di Tesseract: testo sparso, riga, singolo carattere.
+const PAGE = { tessedit_pageseg_mode: '11', tessedit_char_whitelist: '' };
+const LINE = { tessedit_pageseg_mode: '7', tessedit_char_whitelist: 'ABCDEFGabdgijmnosu#/()+-12345679' };
+const LETTER = { tessedit_pageseg_mode: '10', tessedit_char_whitelist: 'ABCDEFG' };
+const CAP_HEIGHT = 40;
+
 let workerPromise = null;
 let onProgress = () => {};
 
 function getWorker() {
-  workerPromise ??= (async () => {
-    const worker = await Tesseract.createWorker('eng', 1, {
-      workerPath: vendor('tesseract/worker.min.js'),
-      corePath: vendor('tesseract').replace(/\/$/, ''),
-      langPath: vendor('lang').replace(/\/$/, ''),
-      logger: m => m.status === 'recognizing text' && onProgress(m.progress),
-    });
-    await worker.setParameters({ tessedit_pageseg_mode: SPARSE_TEXT });
-    return worker;
-  })().catch(err => { workerPromise = null; throw err; });
+  workerPromise ??= Tesseract.createWorker('eng', 1, {
+    workerPath: vendor('tesseract/worker.min.js'),
+    corePath: vendor('tesseract'),
+    langPath: vendor('lang'),
+    logger: m => m.status === 'recognizing text' && onProgress(m.progress),
+  }).catch(err => { workerPromise = null; throw err; });
   return workerPromise;
 }
 
-// L'OCR rende meglio su pagine larghe circa 1200-2400 px.
-function ocrScale(width) {
-  if (width < 1100) return Math.min(3, 1400 / width);
-  if (width > 2600) return 2400 / width;
-  return 1;
+/** Porta la pagina alla larghezza a cui l'OCR è più preciso. */
+export function toReadingSize(canvas) {
+  const scale = canvas.width < 1100 || canvas.width > 1500 ? 1280 / canvas.width : 1;
+  if (scale === 1) return { canvas, scale };
+  const out = document.createElement('canvas');
+  out.width = Math.round(canvas.width * scale);
+  out.height = Math.round(canvas.height * scale);
+  const ctx = out.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(canvas, 0, 0, out.width, out.height);
+  return { canvas: out, scale };
 }
 
-/** Riporta l'output di Tesseract a parole semplici, in coordinate originali. */
-export function toWords(data, scale) {
-  const box = b => ({ x0: b.x0 / scale, y0: b.y0 / scale, x1: b.x1 / scale, y1: b.y1 / scale });
-  return data.words.map(w => ({
-    text: w.text,
-    confidence: w.confidence,
-    ...box(w.bbox),
-    symbols: w.symbols.map(s => ({ text: s.text, ...box(s.bbox) })),
-  }));
-}
+const box = ({ x0, y0, x1, y1 }) => ({ x0, y0, x1, y1 });
 
 export async function recognize(canvas, progress) {
   onProgress = progress;
   const worker = await getWorker();
-  const scale = ocrScale(canvas.width);
-  let input = canvas;
-  if (scale !== 1) {
-    input = document.createElement('canvas');
-    input.width = Math.round(canvas.width * scale);
-    input.height = Math.round(canvas.height * scale);
-    const ctx = input.getContext('2d');
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(canvas, 0, 0, input.width, input.height);
-  }
-  const { data } = await worker.recognize(input);
-  return toWords(data, scale);
+  await worker.setParameters(PAGE);
+  const { data } = await worker.recognize(canvas);
+  onProgress = () => {};
+  return data.words.map(w => ({
+    text: w.text, confidence: w.confidence, ...box(w.bbox),
+    symbols: w.symbols.map(s => ({ text: s.text, ...box(s.bbox) })),
+  }));
 }
 
-/** Rilegge da vicino singoli riquadri: una parola (o null) per ciascuno. */
-export async function recognizeBoxes(canvas, boxes) {
-  if (!boxes.length) return [];
-  const worker = await getWorker();
-  onProgress = () => {};
-  await worker.setParameters({ tessedit_pageseg_mode: SINGLE_WORD });
-  try {
-    const words = [];
-    for (const b of boxes) {
-      const h = b.y1 - b.y0, pad = h * 0.5, scale = 48 / h;
-      const crop = document.createElement('canvas');
-      crop.width = Math.ceil((b.x1 - b.x0 + 2 * pad) * scale);
-      crop.height = Math.ceil((h + 2 * pad) * scale);
-      const ctx = crop.getContext('2d');
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, crop.width, crop.height);
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(canvas, b.x0 - pad, b.y0 - pad, b.x1 - b.x0 + 2 * pad, h + 2 * pad, 0, 0, crop.width, crop.height);
-      const { data } = await worker.recognize(crop);
-      const text = data.words.map(w => w.text).join('');
-      words.push(text ? { text, confidence: data.confidence } : null);
-    }
-    return words;
-  } finally {
-    await worker.setParameters({ tessedit_pageseg_mode: SPARSE_TEXT });
+/** Rilegge i ritagli di cutCluster: {text, confidence} o null per ciascuno. */
+export async function reread(cuts) {
+  const worker = await getWorker(), results = [];
+  for (const cut of cuts) {
+    const raw = new ImageData(cut.width, cut.height);
+    cut.gray.forEach((v, i) => raw.data.set([v, v, v, 255], i * 4));
+    const small = document.createElement('canvas');
+    small.width = cut.width;
+    small.height = cut.height;
+    small.getContext('2d').putImageData(raw, 0, 0);
+    const zoom = CAP_HEIGHT / cut.cap, big = document.createElement('canvas');
+    big.width = Math.round(cut.width * zoom);
+    big.height = Math.round(cut.height * zoom);
+    const ctx = big.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(small, 0, 0, big.width, big.height);
+    await worker.setParameters(cut.single ? LETTER : LINE);
+    const { data } = await worker.recognize(big);
+    const text = data.words.map(w => w.text).join('');
+    results.push(text ? { text, confidence: data.confidence } : null);
   }
+  return results;
 }

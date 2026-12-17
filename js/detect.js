@@ -10,13 +10,43 @@ export function normalizeChord(text) {
     .replace(/♯/g, '#').replace(/♭/g, 'b')
     .replace(/^[ceC¢][cC]$/, 'C')
     .replace(/^(?:c?¢|c(?![a-z]))/, 'C').replace(/\/c$/, '/C')
-    .replace(/^([A-G])H#?/, '$1#').replace(/\/([A-G])(?:H#?|4)$/, '/$1#')
+    .replace(/^([A-G])(?:[H#][H#t]{0,2}|it?|ii)(?=m|s|\/|$)/, '$1#').replace(/^([A-G])H#?/, '$1#').replace(/\/([A-G])(?:H#?|4)$/, '/$1#')
     .replace(/\/[0oO]$/, '/D')
-    .replace(/rn/g, 'm');
+    .replace(/^([A-G][#b]?m?7?)[Il|]([A-G][#b]?)$/, '$1/$2')
+    .replace(/rn/g, 'm').replace(/m(?:[il]1|1[il]|[il]{2})$/, 'm11').replace(/s[uo]s[dA]$/, 'sus4');
+}
+
+/** "BbC" -> "Bb/C": due note di fila significano che la barra non è stata letta. */
+export const restoreSlash = text => text.replace(/^([A-G][#b]?(?:m7?|7)?)([A-G][#b]?)$/, '$1/$2');
+
+// ♭ e ♯ in apice vengono letti come "h", "P", "}"...: conta la posizione, non la lettera.
+function readRaised(word) {
+  const [root] = word.symbols;
+  if (!root) return word.text;
+  const cap = root.y1 - root.y0;
+  let anyRaised = false;
+  const text = word.symbols.map((s, i) => {
+    const raised = i > 0 && s.y0 < root.y0 - cap * 0.3 && s.y1 < root.y1 - cap * 0.05;
+    anyRaised ||= raised;
+    return !raised ? s.text : /[#H})\]]/.test(s.text) ? '#' : 'b';
+  }).join('');
+  return anyRaised ? restoreSlash(text) : text;
+}
+
+// "( F#m7  B7 )": parentesi attorno a più accordi, da non confondere con "m7(6)".
+function withoutOuterParens(word) {
+  let { symbols } = word;
+  if (/^\([^)]*$/.test(word.text)) symbols = symbols.slice(1);
+  if (/^[^(]*\)$/.test(word.text)) symbols = symbols.slice(0, -1);
+  if (symbols === word.symbols || !symbols.length) return word;
+  return { ...word, text: symbols.map(s => s.text).join(''), symbols };
 }
 
 const height = w => w.y1 - w.y0;
 const median = list => list.toSorted((a, b) => a - b)[Math.floor(list.length / 2)];
+
+// Letto male, ma di certo un accordo: conta per riconoscere la riga, poi verrà riletto.
+export const CHORD_LIKE = /^[A-G].{0,3}(?:s[uo]s|maj|dim|aug|add|m\d|\/[A-G])/;
 
 function groupRows(words) {
   const rows = [];
@@ -45,10 +75,11 @@ function makeItem(kind, text, symbols, confidence) {
 
 function findKey(words) {
   for (const w of words) {
-    const joined = /^[1Il|]\s*[=:]\s*([A-G][#b♯♭]?)$/.exec(w.text);
+    const joined = /^[1Il|]\s*[=:]\s*([#b♯♭]?)([A-G][#b♯♭]?)$/.exec(w.text);
     if (joined) {
-      const symbols = w.symbols.slice(-joined[1].length);
-      return makeItem('key', normalizeChord(joined[1]), symbols, w.confidence);
+      const [, before, name] = joined; // anche "1=bB", grafia comune negli spartiti cinesi
+      const symbols = w.symbols.slice(-(before + name).length);
+      return makeItem('key', normalizeChord(name + before), symbols, w.confidence);
     }
     if (/^[1Il|]\s*=$/.test(w.text)) {
       const next = words.find(n => n.x0 >= w.x1 && n.x0 - w.x1 < 3 * height(w)
@@ -67,6 +98,8 @@ function findTitleKey(words, key, pageHeight) {
     if (!/^[(（].+[)）]$/.test(w.text)) continue;
     const symbol = w.symbols[1];
     if (({ 6: 'G', 8: 'B' }[symbol.text] ?? symbol.text) !== key) continue;
+    // "(G调)" sì, "(B原调)" no: indica la tonalità originale e resta vera.
+    if (w.symbols.at(-1).x0 - symbol.x1 > 2.3 * height(symbol)) continue;
     const item = makeItem('key', key, [symbol], w.confidence);
     return { ...item, bold: true, maxRight: w.symbols[2].x0 };
   }
@@ -78,10 +111,14 @@ export function detect(words, pageHeight) {
   for (const row of groupRows(words)) {
     let chordChars = 0, chars = 0;
     const items = [];
-    for (const w of row.words) {
-      const text = normalizeChord(w.text);
+    for (const raw of row.words) {
+      const w = withoutOuterParens(raw);
+      const text = normalizeChord(readRaised(w));
       chars += w.text.length;
-      if (!parseChord(text)) continue;
+      if (!parseChord(text)) {
+        if (CHORD_LIKE.test(text)) chordChars += w.text.length;
+        continue;
+      }
       chordChars += w.text.length;
       items.push(makeItem('chord', text, w.symbols, w.confidence));
     }

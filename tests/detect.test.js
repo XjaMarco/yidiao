@@ -16,7 +16,7 @@ for (const [name, height] of [['campione', 1809], ['campione-piccolo', 905]]) {
   test(`${name}: tutti gli accordi, nessun falso positivo`, () => {
     const { key, items } = detect(load(name), height);
     const chords = items.filter(i => i.kind === 'chord').map(i => i.text);
-    // La prima G della quarta riga sfugge all'OCR di pagina: la recupera gaps.js.
+    // La prima G della quarta riga sfugge all'OCR di pagina: la recupera clusters.js.
     const expected = EXPECTED.toSpliced(14, 1);
     assert.deepEqual(chords.toSorted(), expected.toSorted());
     assert.equal(key, 'G');
@@ -36,6 +36,24 @@ test('una lettura sbagliata non fa scartare la riga', () => {
   };
   const { items } = detect([word('Dsus4', 20), word('-', 200, 20), word('A/?%#', 300, 30)], 1000);
   assert.deepEqual(items.map(i => i.text), ['Dsus4']);
+});
+
+test('altri spartiti: tonalità e accordi letti già sulla pagina', () => {
+  for (const [name, key, atLeast, keys] of [['campione2', 'F', 24, 1], ['campione3', 'B', 48, 1], ['campione4', 'D', 36, 1]]) {
+    const result = detect(load(name), name === 'campione4' ? 1500 : 1810);
+    assert.equal(result.key, key, name);
+    assert.ok(result.items.filter(i => i.kind === 'chord').length >= atLeast, name);
+    // "(B原调)" indica la tonalità originale: non va trasposto.
+    assert.equal(result.items.filter(i => i.kind === 'key').length, keys, name);
+  }
+});
+
+test('bemolle in apice letto come lettera, e tonalità scritta "1=bB"', () => {
+  const sym = (text, x0, y0 = 50, y1 = 70) => ({ text, x0, x1: x0 + 9, y0, y1 });
+  const word = symbols => ({ text: symbols.map(s => s.text).join(''), confidence: 80, x0: symbols[0].x0, x1: symbols.at(-1).x1, y0: Math.min(...symbols.map(s => s.y0)), y1: 70, symbols });
+  const { items } = detect([word([sym('B', 20), sym('h', 31, 38, 62), sym('C', 42)])], 1000);
+  assert.equal(items[0].text, 'Bb/C');
+  assert.equal(detect([word([sym('1', 10), sym('=', 20), sym('b', 30), sym('B', 40)])], 1000).key, 'Bb');
 });
 
 test('pagina senza accordi', () => {

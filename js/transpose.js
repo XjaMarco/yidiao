@@ -13,7 +13,7 @@ const CHORD = new RegExp(`^(${NOTE})(${QUALITY})(?:/(${NOTE}))?$`);
 
 const mod = (n, m) => ((n % m) + m) % m;
 
-function note(name) {
+export function noteOf(name) {
   const letter = LETTERS.indexOf(name[0]);
   const acc = name[1] === '#' ? 1 : name[1] === 'b' ? -1 : 0;
   return { letter, pitch: NATURAL[letter] + acc };
@@ -26,9 +26,13 @@ export function parseChord(text) {
 }
 
 function transposeNote(name, from, to) {
-  const n = note(name), a = note(from), b = note(to);
-  const letter = mod(n.letter + b.letter - a.letter, 7);
-  const pitch = mod(n.pitch + b.pitch - a.pitch, 12);
+  const n = noteOf(name), a = noteOf(from), b = noteOf(to);
+  return spell(n.letter + b.letter - a.letter, n.pitch + b.pitch - a.pitch);
+}
+
+/** Nome di una nota data la lettera voluta; doppie alterazioni semplificate. */
+export function spell(letterIndex, pitchIndex) {
+  const letter = mod(letterIndex, 7), pitch = mod(pitchIndex, 12);
   // Distanza con segno dalla lettera naturale, in -6..5.
   const acc = mod(pitch - NATURAL[letter] + 6, 12) - 6;
   if (Math.abs(acc) > 1) return (acc > 0 ? SHARP : FLAT)[pitch];
@@ -44,5 +48,5 @@ export function transposeChord(text, from, to) {
 }
 
 export function shiftKey(key, semitones) {
-  return KEYS[mod(note(key).pitch + semitones, 12)];
+  return KEYS[mod(noteOf(key).pitch + semitones, 12)];
 }

@@ -3,20 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Trasponi accordi</title>
+<title>易调 Trasponi accordi</title>
 <meta name="description" content="Cambia tonalità agli accordi di uno spartito partendo dalla sua immagine.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23ffe04a'/><text x='16' y='24' font-family='Calibri,sans-serif' font-size='24' font-weight='700' text-anchor='middle' fill='%2317324d'>G</text></svg>">
+<meta name="theme-color" content="#f7f7f8">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="易调">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="vendor/fonts/carlito-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="vendor/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>Trasponi accordi</h1>
-  <label class="button" id="pick">Apri immagine<input type="file" id="file" accept="image/*"></label>
-</header>
+<aside>
+  <header>
+    <h1><img src="icon-192.png" alt="" width="36" height="36"><span lang="zh">易调</span><small>Trasponi accordi</small></h1>
+    <label class="button wide" id="pick"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Apri immagine<input type="file" id="file" accept="image/*"></label>
+  </header>
+
+  <section id="controls" aria-label="Tonalità" hidden>
+    <label class="field"><span class="label">Tonalità dello spartito</span>
+      <select id="from"></select>
+    </label>
+    <div class="field">
+      <span class="label" id="to-label">Nuova tonalità</span>
+      <div id="keys" role="group" aria-labelledby="to-label"></div>
+      <div class="pair">
+        <button type="button" id="down" aria-label="Abbassa di un semitono">−1 semitono</button>
+        <button type="button" id="up" aria-label="Alza di un semitono">+1 semitono</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="lists" hidden>
+    <section id="doubts-box" hidden>
+      <h2>Da controllare <span class="badge" id="doubts-count"></span></h2>
+      <ul id="doubts"></ul>
+    </section>
+    <section>
+      <h2>Accordi del brano</h2>
+      <ul id="chords"></ul>
+    </section>
+  </div>
+
+  <div id="card" hidden>
+    <p id="status" role="status"></p>
+    <progress id="progress" max="1" value="0" aria-label="Lettura in corso" hidden></progress>
+    <button type="button" id="add" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M12 9v6M9 12h6"/></svg>Aggiungi accordo</button>
+  </div>
+</aside>
 
 <main>
-  <section id="desk" aria-label="Spartito">
+  <div id="bar" hidden>
+    <h2 id="name"></h2>
+    <span id="change" class="chip"></span>
+    <button type="button" id="share" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M6 12v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-7"/></svg>Condividi</button>
+    <button type="button" id="download" class="button dark"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg>Scarica PNG</button>
+  </div>
+  <div id="desk">
     <label id="empty" for="file">
       <strong>Apri l'immagine di uno spartito</strong>
       <span>Puoi anche trascinarla o incollarla qui. Resta sul tuo dispositivo.</span>
@@ -25,40 +69,33 @@
       <canvas id="canvas"></canvas>
       <div id="marks"></div>
     </div>
-  </section>
-
-  <section id="controls" aria-label="Tonalità" hidden>
-    <p id="status" role="status"></p>
-    <label class="field">Tonalità dello spartito
-      <select id="from"></select>
-    </label>
-    <div class="field">
-      <span id="to-label">Nuova tonalità</span>
-      <div class="picker">
-        <button type="button" id="down" aria-label="Abbassa di un semitono">−1</button>
-        <div id="piano" role="group" aria-labelledby="to-label"></div>
-        <button type="button" id="up" aria-label="Alza di un semitono">+1</button>
-      </div>
-    </div>
-    <div class="actions">
-      <button type="button" id="add" aria-pressed="false">Aggiungi accordo</button>
-      <button type="button" id="share" hidden>Condividi</button>
-      <button type="button" id="download" class="button">Scarica PNG</button>
-    </div>
-  </section>
+  </div>
 </main>
 
 <dialog id="editor" aria-labelledby="editor-title">
   <form method="dialog">
-    <h2 id="editor-title">Accordo nello spartito</h2>
-    <canvas id="crop"></canvas>
-    <label for="chord">Scrivilo come appare nell'originale</label>
-    <input id="chord" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <p id="editor-error" role="alert"></p>
-    <div class="actions">
-      <button type="button" id="remove">Non è un accordo</button>
-      <button type="submit" class="button">Salva</button>
+    <div class="title">
+      <h2 id="editor-title"></h2>
+      <p id="editor-notes"></p>
+      <button type="button" id="close">Chiudi</button>
     </div>
+    <div id="diagrams">
+      <figure><figcaption class="label">Pianoforte</figcaption><div id="piano-view"></div></figure>
+      <figure><figcaption class="label">Chitarra</figcaption><div id="guitar-view"></div></figure>
+    </div>
+    <details id="fix">
+      <summary id="fix-title"></summary>
+      <div class="fix">
+        <canvas id="crop"></canvas>
+        <label for="chord">Scrivilo come appare nell'originale</label>
+        <input id="chord" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <p id="editor-error" role="alert"></p>
+        <div class="actions">
+          <button type="button" id="remove">Non è un accordo</button>
+          <button type="submit" id="save" class="button dark">Salva</button>
+        </div>
+      </div>
+    </details>
   </form>
 </dialog>
 <script type="module" src="js/app.js"></script>

@@ -1,14 +1,14 @@
-# Trasponi accordi
+# 易调 Trasponi accordi
 
-Pagina web che cambia tonalità agli accordi di uno spartito partendo dalla sua immagine. Melodia in numeri (jianpu) e testo restano invariati.
+Pagina web che cambia tonalità agli accordi di uno spartito partendo dalla sua immagine. Toccando un accordo si vede come suonarlo al pianoforte e alla chitarra. Melodia in numeri (jianpu) e testo restano invariati.
 
 Tutto avviene nel browser: nessun server, nessuna API, l'immagine non lascia il dispositivo. Gli accordi sono letti da Tesseract, un OCR che gira in locale.
 
 ## Uso
 
 1. Apri un'immagine JPG o PNG.
-2. Controlla gli accordi evidenziati, soprattutto quelli in rosa. Toccali per correggerli; "Aggiungi accordo" serve per quelli mancati.
-3. Scegli la nuova tonalità sul pianoforte, poi scarica o condividi il PNG.
+2. Controlla gli accordi evidenziati, soprattutto quelli in rosso. Toccane uno per vederlo su pianoforte e chitarra, e da lì correggerlo; "Aggiungi accordo" serve per quelli mancati.
+3. Scegli la nuova tonalità, poi scarica o condividi il PNG.
 
 Funziona meglio con immagini dritte e nitide. Non traspone le note sul pentagramma e non legge accordi scritti a mano.
 
@@ -26,4 +26,4 @@ La cartella `local/` è ignorata da git: usala per gli spartiti di prova, che di
 ## Componenti inclusi
 
 - [Tesseract.js](https://github.com/naptha/tesseract.js) e dati `eng`, licenza Apache 2.0
-- [Carlito](https://fonts.google.com/specimen/Carlito), licenza SIL OFL 1.1
+- [Carlito](https://fonts.google.com/specimen/Carlito), [Inter](https://fonts.google.com/specimen/Inter) e [Geist Mono](https://fonts.google.com/specimen/Geist+Mono), licenza SIL OFL 1.1

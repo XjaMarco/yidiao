@@ -18,6 +18,9 @@
   background: var(--ground);
   -webkit-text-size-adjust: 100%;
 }
+/* Cinese: Inter per lettere e cifre, il font di sistema per i caratteri. */
+:root:lang(zh) { --han: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; font-family: Inter, var(--han); letter-spacing: 0; line-height: 1.6; }
+:root:lang(zh) :is(.label, .chip, li span) { font-family: "Geist Mono", var(--han); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; height: 100dvh; display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); padding: max(.5rem, env(safe-area-inset-top)) .5rem max(.5rem, env(safe-area-inset-bottom)) 0; }
@@ -40,10 +43,12 @@ button:disabled, select:disabled { opacity: .45; cursor: default; }
 
 /* Barra laterale */
 aside { min-height: 0; display: flex; flex-direction: column; gap: 1.1rem; padding: .6rem .85rem; }
-header { display: grid; gap: .9rem; }
+header { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .9rem .5rem; }
+#lang { padding: 0 .7rem; font-size: .875rem; }
+#pick { grid-column: 1 / -1; }
 h1 { display: flex; align-items: center; gap: .6rem; font-size: 1.3rem; font-weight: 650; line-height: 1; }
 h1 img { border-radius: 9px; }
-h1 small { font-size: .8125rem; font-weight: 400; color: var(--muted); }
+h1 small { display: block; margin-top: .3rem; font-size: .8125rem; font-weight: 400; color: var(--muted); }
 .wide { width: 100%; }
 #controls { display: grid; gap: 1.1rem; }
 .field { display: grid; gap: .45rem; }
@@ -123,7 +128,8 @@ summary::-webkit-details-marker { display: none; }
 @media (max-width: 45.99rem) {
   body { display: flex; flex-direction: column; height: auto; min-height: 100dvh; padding: env(safe-area-inset-top) 0 0; }
   aside { display: contents; }
-  header { order: 0; display: flex; justify-content: space-between; align-items: center; padding: .6rem .75rem; }
+  header { order: 0; display: flex; gap: .5rem; align-items: center; padding: .6rem .75rem; }
+  h1 { margin-right: auto; }
   h1 small { display: none; }
   .wide { width: auto; }
   main { order: 1; flex: 1; border-radius: 0; border-width: 1px 0; overflow: visible; }
@@ -131,7 +137,7 @@ summary::-webkit-details-marker { display: none; }
   #bar #name { display: none; }
   #bar button { padding: 0 .7rem; }
   #desk { container-type: normal; overflow: visible; }
-  #empty { height: auto; min-height: 60dvh; }
+  #empty { height: auto; min-height: calc(100dvh - 7rem); }
   #lists { display: none; }
   #card { order: 2; margin: 0; border-width: 0; border-radius: 0; padding: .7rem .75rem 0; grid-template-columns: 1fr auto; align-items: center; }
   progress { grid-column: 1 / -1; grid-row: 2; }

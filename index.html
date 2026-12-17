@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>易调 Trasponi accordi</title>
-<meta name="description" content="Cambia tonalità agli accordi di uno spartito partendo dalla sua immagine.">
+<meta name="description" id="description" content="Cambia tonalità agli accordi di uno spartito partendo dalla sua immagine.">
 <meta name="theme-color" content="#f7f7f8">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -17,39 +17,40 @@
 <body>
 <aside>
   <header>
-    <h1><img src="icon-192.png" alt="" width="36" height="36"><span lang="zh">易调</span><small>Trasponi accordi</small></h1>
-    <label class="button wide" id="pick"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Apri immagine<input type="file" id="file" accept="image/*"></label>
+    <h1><img src="icon-192.png" alt="" width="36" height="36"><span><span lang="zh">易调</span><small data-t="tagline">Trasponi accordi</small></span></h1>
+    <button type="button" id="lang" lang="zh-CN" aria-label="切换到中文">中文</button>
+    <label class="button wide" id="pick"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-t="open">Apri immagine</span><input type="file" id="file" accept="image/*"></label>
   </header>
 
-  <section id="controls" aria-label="Tonalità" hidden>
-    <label class="field"><span class="label">Tonalità dello spartito</span>
+  <section id="controls" aria-label="Tonalità" data-label="keys" hidden>
+    <label class="field"><span class="label" data-t="sourceKey">Tonalità dello spartito</span>
       <select id="from"></select>
     </label>
     <div class="field">
-      <span class="label" id="to-label">Nuova tonalità</span>
+      <span class="label" id="to-label" data-t="targetKey">Nuova tonalità</span>
       <div id="keys" role="group" aria-labelledby="to-label"></div>
       <div class="pair">
-        <button type="button" id="down" aria-label="Abbassa di un semitono">−1 semitono</button>
-        <button type="button" id="up" aria-label="Alza di un semitono">+1 semitono</button>
+        <button type="button" id="down" aria-label="Abbassa di un semitono" data-label="downLabel" data-t="down">−1 semitono</button>
+        <button type="button" id="up" aria-label="Alza di un semitono" data-label="upLabel" data-t="up">+1 semitono</button>
       </div>
     </div>
   </section>
 
   <div id="lists" hidden>
     <section id="doubts-box" hidden>
-      <h2>Da controllare <span class="badge" id="doubts-count"></span></h2>
+      <h2><span data-t="doubts">Da controllare</span> <span class="badge" id="doubts-count"></span></h2>
       <ul id="doubts"></ul>
     </section>
     <section>
-      <h2>Accordi del brano</h2>
+      <h2 data-t="chords">Accordi del brano</h2>
       <ul id="chords"></ul>
     </section>
   </div>
 
   <div id="card" hidden>
     <p id="status" role="status"></p>
-    <progress id="progress" max="1" value="0" aria-label="Lettura in corso" hidden></progress>
-    <button type="button" id="add" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M12 9v6M9 12h6"/></svg>Aggiungi accordo</button>
+    <progress id="progress" max="1" value="0" aria-label="Lettura in corso" data-label="progress" hidden></progress>
+    <button type="button" id="add" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M12 9v6M9 12h6"/></svg><span data-t="add">Aggiungi accordo</span></button>
   </div>
 </aside>
 
@@ -57,13 +58,13 @@
   <div id="bar" hidden>
     <h2 id="name"></h2>
     <span id="change" class="chip"></span>
-    <button type="button" id="share" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M6 12v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-7"/></svg>Condividi</button>
-    <button type="button" id="download" class="button dark"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg>Scarica PNG</button>
+    <button type="button" id="share" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M6 12v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-7"/></svg><span data-t="share">Condividi</span></button>
+    <button type="button" id="download" class="button dark"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg><span data-t="download">Scarica PNG</span></button>
   </div>
   <div id="desk">
     <label id="empty" for="file">
-      <strong>Apri l'immagine di uno spartito</strong>
-      <span>Puoi anche trascinarla o incollarla qui. Resta sul tuo dispositivo.</span>
+      <strong data-t="emptyTitle">Apri l'immagine di uno spartito</strong>
+      <span data-t="emptyText">Puoi anche trascinarla o incollarla qui. Resta sul tuo dispositivo.</span>
     </label>
     <div id="sheet" hidden>
       <canvas id="canvas"></canvas>
@@ -77,21 +78,21 @@
     <div class="title">
       <h2 id="editor-title"></h2>
       <p id="editor-notes"></p>
-      <button type="button" id="close">Chiudi</button>
+      <button type="button" id="close" data-t="close">Chiudi</button>
     </div>
     <div id="diagrams">
-      <figure><figcaption class="label">Pianoforte</figcaption><div id="piano-view"></div></figure>
-      <figure><figcaption class="label">Chitarra</figcaption><div id="guitar-view"></div></figure>
+      <figure><figcaption class="label" data-t="piano">Pianoforte</figcaption><div id="piano-view"></div></figure>
+      <figure><figcaption class="label" data-t="guitar">Chitarra</figcaption><div id="guitar-view"></div></figure>
     </div>
     <details id="fix">
       <summary id="fix-title"></summary>
       <div class="fix">
         <canvas id="crop"></canvas>
-        <label for="chord">Scrivilo come appare nell'originale</label>
+        <label for="chord" data-t="asWritten">Scrivilo come appare nell'originale</label>
         <input id="chord" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
         <p id="editor-error" role="alert"></p>
         <div class="actions">
-          <button type="button" id="remove">Non è un accordo</button>
+          <button type="button" id="remove" data-t="notChord">Non è un accordo</button>
           <button type="submit" id="save" class="button dark">Salva</button>
         </div>
       </div>

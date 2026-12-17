@@ -1,5 +1,6 @@
 // Disegni SVG: tasti da premere e posizione sulla chitarra.
 import { chordNotes, guitarShape, pianoKeys } from './chords.js';
+import { t } from './i18n.js';
 
 const INK = '#18181b', NOTE = '#ff9a5c', BASS = '#c4b5fd';
 const BLACK_AFTER = { 1: 0, 3: 1, 6: 3, 8: 4, 10: 5 }; // tasto nero -> tasto bianco alla sua sinistra
@@ -24,7 +25,7 @@ export function pianoSvg(chord) {
     if (on) labels += `<text x="${x + 1 + (white >= 0 ? w : bw) / 2}" y="${white >= 0 ? h - 8 : bh - 7}">${on.name}</text>`;
   }
   const width = (whites.split('<rect').length - 1) * w + 2;
-  return `<svg viewBox="0 0 ${width} ${h + 2}" role="img" aria-label="Tasti: ${keys.map(k => k.name).join(', ')}" style="max-width:${width * 1.3}px">
+  return `<svg viewBox="0 0 ${width} ${h + 2}" role="img" aria-label="${t('pianoLabel', keys.map(k => k.name))}" style="max-width:${width * 1.3}px">
     ${whites}${blacks}<g font-size="12" font-weight="700" text-anchor="middle" fill="${INK}">${labels}</g></svg>`;
 }
 
@@ -48,14 +49,12 @@ export function guitarSvg(chord) {
 
   let text = base > 1 ? `<text x="${left - 14}" y="${y(base) + 4}" text-anchor="end">${base}</text>` : '';
   const OPEN = [4, 9, 2, 7, 11, 4];
-  let spoken = [];
   frets.forEach((f, s) => {
     if (f) out += `<circle cx="${x(s)}" cy="${y(f)}" r="8.5" fill="${INK}" stroke="none"/>`;
     else if (f === 0) out += `<circle cx="${x(s)}" cy="${top - 12}" r="5" fill="none"/>`;
     else out += `<path d="M${x(s) - 4.5} ${top - 16.5}l9 9m0-9l-9 9"/>`;
     if (f !== null) text += `<text x="${x(s)}" y="${bottom + 17}">${names.get((OPEN[s] + f) % 12)}</text>`;
-    spoken.push(f === null ? 'muta' : f === 0 ? 'vuota' : `tasto ${f}`);
   });
-  return `<svg viewBox="0 0 ${right + 22} ${bottom + 24}" role="img" aria-label="Dalla corda più grave: ${spoken.join(', ')}" style="max-width:${(right + 22) * 1.3}px">
+  return `<svg viewBox="0 0 ${right + 22} ${bottom + 24}" role="img" aria-label="${t('guitarLabel', frets)}" style="max-width:${(right + 22) * 1.3}px">
     <g stroke="${INK}" stroke-width="1.5" fill="none">${out}</g><g font-size="12" font-weight="700" text-anchor="middle" fill="${INK}">${text}</g></svg>`;
 }

@@ -1,7 +1,7 @@
 // Seconda lettura: sulle righe di accordi già trovate isola ogni gruppo di segni,
 // riconosce dalla forma ♭ e ♯ in apice (che l'OCR confonde) e fa rileggere il resto.
 import { parseChord } from './transpose.js';
-import { CHORD_LIKE, normalizeChord, restoreSlash, DIRECTION } from './detect.js';
+import { CHORD_LIKE, normalizeChord, restoreSlash, DIRECTION, REPEAT_MARK } from './detect.js';
 
 export const DOUBT = 60; // sotto questa confidenza la lettura va controllata
 
@@ -96,6 +96,13 @@ export function findClusters(page, items) {
   });
 }
 
+// "[*]": due parentesi alte e strette con un segno piccolo in alto nel mezzo.
+function isRepeatMark({ parts, capTop, baseline }) {
+  const cap = baseline - capTop, [open, star, close] = parts;
+  const bracket = p => p.x1 - p.x0 < cap * 0.45 && p.y1 - p.y0 > cap * 1.15 && p.y1 > baseline;
+  return parts.length === 3 && bracket(open) && bracket(close) && star.y1 < baseline - cap * 0.3 && star.y1 - star.y0 < cap * 0.75;
+}
+
 /** Ritaglio in scala di grigi del gruppo, senza i segni in apice. */
 export function cutCluster({ gray, width, height }, { box, parts, capTop, baseline, accidentals }) {
   const cap = baseline - capTop, pad = Math.round(cap * 0.6);
@@ -166,11 +173,12 @@ export async function refine(page, items, words, reread, only = null) {
     if (only && !overlaps(only, cluster.box)) continue;
     const known = items.filter(i => overlaps(i.box, cluster.box));
     if (known.length > 1 || known.some(i => i.kind === 'key')) continue;
+    if (!known.length && isRepeatMark(cluster)) continue;
     const parens = known.length ? cluster.parts.filter(p => p.x0 < known[0].box.x0 - 1 || p.x1 > known[0].box.x1 + 1).length : 0;
     const trusted = known.length && plausible(known[0].text, cluster, parens);
     if (trusted && known[0].confidence >= DOUBT && !cluster.accidentals.length) continue;
-    // Scritte come "Chorus" o "D.C. al Fine" accanto agli accordi.
-    if (!known.length && words.some(w => (DIRECTION.test(w.text) || /[a-z]{4}/.test(w.text)) && !CHORD_LIKE.test(w.text.replace(/^\W/, '')) && overlaps(w, cluster.box))) continue;
+    // Scritte come "Chorus", "D.C. al Fine" o "[*]" accanto agli accordi.
+    if (!known.length && words.some(w => (DIRECTION.test(w.text) || REPEAT_MARK.test(w.text) || /[a-z]{4}/.test(w.text)) && !CHORD_LIKE.test(w.text.replace(/^\W/, '')) && overlaps(w, cluster.box))) continue;
     tasks.push({ cluster, known: known[0], trusted });
   }
   const readings = await reread(tasks.map(t => cutCluster(page, t.cluster)));

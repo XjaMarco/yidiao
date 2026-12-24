@@ -57,6 +57,20 @@ test('ignora stanghette, linee sotto la riga e parole', async () => {
   assert.deepEqual(result.map(i => i.text), ['C']);
 });
 
+test('un segno [*] tra gli accordi non è un accordo da controllare', async () => {
+  const p = page(letter(200), letter(300), letter(316));
+  const words = [{ text: '[*]', x0: 298, y0: 48, x1: 332, y1: 72 }];
+  const result = await refine(p, [item('C', 200, 214)], words, async cuts => cuts.map(() => null));
+  assert.deepEqual(result.map(i => i.text), ['C']);
+});
+
+test('[*] riconosciuto dalla forma anche se non è stato letto', async () => {
+  const marks = body => page(letter(200), [300, 48, 305, 73], body, [321, 48, 326, 73]);
+  const read = async p => (await refine(p, [item('C', 200, 214)], [], async cuts => cuts.map(() => null))).length;
+  assert.equal(await read(marks([308, 48, 318, 59])), 1);
+  assert.equal(await read(marks([308, 50, 318, 70])), 2); // "[C]" invece resta da controllare
+});
+
 test('la tonalità non si porta via il tempo scritto accanto', async () => {
   const p = page(letter(20), [44, 38, 60, 54], [44, 60, 60, 82]);
   const key = { kind: 'key', text: 'D', confidence: 90, box: { x0: 18, y0: 36, x1: 62, y1: 84 }, capTop: 36, baseline: 84 };

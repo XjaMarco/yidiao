@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DIRECTION, detect, normalizeChord } from '../js/detect.js';
+import { DIRECTION, REPEAT_MARK, detect, normalizeChord } from '../js/detect.js';
 
 const load = n => JSON.parse(readFileSync(new URL(`./fixtures/${n}.json`, import.meta.url)));
 const EXPECTED = [
@@ -53,8 +53,26 @@ test('indicazioni come "D.C. al Fine" non fanno scartare la riga di accordi', ()
   const last = detect(load('campione5'), 1594).items.filter(i => i.kind === 'chord' && i.box.y0 > 1400);
   assert.deepEqual(last.filter(i => i.confidence >= 60).map(i => i.text), ['C', 'D', 'Bm', 'Em', 'Am', 'D']);
   assert.equal(last.filter(i => i.confidence < 60).length, 1); // A/C#: verrà riletto
-  for (const text of ['D.C. al Fine', 'D.S.', 'DC', 'Fine', 'To Coda', 'Coda', 'rit.', '【Chorus】', 'Bridge']) assert.ok(DIRECTION.test(text), text);
+  for (const text of ['D.C. al Fine', 'D.S.', 'DC', 'Fine', 'To Coda', 'Coda', 'rit.', '【Chorus】', '[chorus]', 'Bridge']) assert.ok(DIRECTION.test(text), text);
   for (const text of ['D', 'Dsus4', 'D/C', 'Dm', 'C', 'Bb', 'Em']) assert.ok(!DIRECTION.test(text), text);
+});
+
+test('i segni [*] al posto di un accordo non fanno scartare la riga', () => {
+  const { key, items } = detect(load('campione6'), 1811);
+  const rows = [[500, 560], [690, 740], [860, 910]].map(([a, b]) => items.filter(i => i.kind === 'chord' && i.box.y0 > a && i.box.y1 < b).map(i => i.text).sort().join(' '));
+  assert.equal(key, 'G');
+  assert.deepEqual(rows, ['C D G', 'D G', 'D G']); // il C dell'ultima, letto "(of", viene riletto dopo
+  for (const text of ['[*]', '[*', '[1', '【*】', '[x]', '*]']) assert.ok(REPEAT_MARK.test(text), text);
+  // Possono essere un C letto male: non vanno ignorati.
+  for (const text of ['[', '[7', '[#', '[/G', '[e', '[C]', 'C', '(4)']) assert.ok(!REPEAT_MARK.test(text), text);
+});
+
+test('un C isolato letto come parentesi non fa scartare la riga', () => {
+  const word = (text, x0) => ({ text, confidence: 90, x0, y0: 50, x1: x0 + 14, y1: 70, symbols: [...text].map((t, i) => ({ text: t, x0: x0 + 5 * i, x1: x0 + 5 * i + 4, y0: 50, y1: 70 })) });
+  const texts = words => detect(words, 1000).items.map(i => i.text);
+  assert.deepEqual(texts([word('G', 20), word('(o', 200), word('G', 400)]), ['G', 'G']);
+  assert.deepEqual(texts([word('(5', 20), word('B', 200), word('Em', 400), word('(€]', 600)]), ['B', 'Em']);
+  assert.deepEqual(texts([word('G', 20), word('335', 200), word('(5', 400)]), []);
 });
 
 test('tempo scritto in alto', () => {

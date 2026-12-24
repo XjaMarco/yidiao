@@ -49,7 +49,14 @@ const median = list => list.toSorted((a, b) => a - b)[Math.floor(list.length / 2
 export const CHORD_LIKE = /^[A-G].{0,3}(?:s[uo]s|maj|dim|aug|add|m\d|\/[A-G])/;
 
 // Indicazioni scritte tra gli accordi ("D.C. al Fine", "【Chorus】"): non contano né a favore né contro la riga.
-export const DIRECTION = /^(?:[【[(]?(?:Chorus|Verse|Bridge|Intro|Outro|Interlude|Ending|Tag|Pre-?Chorus)[】\])]?|D\.?\s?[CS]\b.*|D\.[CS]\..*|.*\b(?:Fine|Coda)\b.*|al|rit\.?|rall\.?)$/;
+export const DIRECTION = /^(?:[【[(]?(?:[Cc]horus|[Vv]erse|[Bb]ridge|[Ii]ntro|[Oo]utro|[Ii]nterlude|[Ee]nding|[Tt]ag|[Pp]re-?[Cc]horus)[】\])]?|D\.?\s?[CS]\b.*|D\.[CS]\..*|.*\b(?:Fine|Coda)\b.*|al|rit\.?|rall\.?)$/;
+
+// "[*]" al posto dell'accordo (si ripete la battuta): sta solo nelle righe di accordi, quindi conta a favore.
+// Un C letto male può diventare "[", "[7" o "[#": quelli non sono compresi.
+export const REPEAT_MARK = /^(?:[[【][^\p{L}\d#♯♭/\]】]{1,2}[\]】]?|[[【]1|[[【][xX×][\]】]|\*[\]】])$/u;
+
+// Un C isolato è spesso letto "(o", "(5", "[e" o "(€]": non fa scartare la riga, e poi viene riletto.
+const MAYBE_C = /^[([][^A-G]{0,2}$/;
 
 function groupRows(words) {
   const rows = [];
@@ -126,8 +133,13 @@ export function detect(words, pageHeight) {
     for (const raw of row.words) {
       const w = withoutOuterParens(raw);
       const text = normalizeChord(readRaised(w));
-      if (DIRECTION.test(w.text)) continue;
+      const mark = REPEAT_MARK.test(raw.text);
+      if (DIRECTION.test(w.text) || (!mark && MAYBE_C.test(raw.text))) continue;
       chars += w.text.length;
+      if (mark) {
+        chordChars += w.text.length;
+        continue;
+      }
       if (!parseChord(text)) {
         if (CHORD_LIKE.test(text)) chordChars += w.text.length;
         continue;

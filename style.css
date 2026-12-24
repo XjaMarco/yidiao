@@ -82,6 +82,15 @@ li span { font-size: .8125rem; font-weight: 400; color: var(--muted); }
 #card { margin-top: auto; display: grid; gap: .7rem; padding: .8rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
 #status { font-size: .875rem; }
 #status.error { color: #be123c; font-weight: 500; }
+#report-open { justify-self: start; padding: .3rem .1rem; border: 0; background: none; color: var(--muted); font-size: .8125rem; font-weight: 500; }
+#report-open:not(:disabled):hover { color: var(--ink); }
+#report { width: min(32rem, calc(100vw - 1.5rem)); }
+#report-title { font-size: 1.375rem; font-weight: 650; letter-spacing: -.02em; }
+#report-text { color: var(--muted); }
+#report label { font-weight: 500; margin-bottom: -.6rem; }
+#report textarea { width: 100%; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 1rem; resize: vertical; }
+#report-status:empty { display: none; }
+#report-status.error { color: #be123c; }
 progress { appearance: none; width: 100%; height: 5px; border: 0; border-radius: 3px; overflow: hidden; background: var(--soft); }
 progress::-webkit-progress-bar { background: var(--soft); }
 progress::-webkit-progress-value { background: var(--accent); transition: width .2s; }
@@ -116,6 +125,12 @@ main { min-width: 0; min-height: 0; display: flex; flex-direction: column; backg
 .page .bar { justify-content: space-between; }
 #search { font: inherit; width: min(17rem, 55%); min-height: 2.75rem; padding: 0 .85rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: inherit; }
 #search::placeholder { color: var(--muted); }
+/* Col dito: Safari su iPhone ingrandisce la pagina se il testo di un campo è sotto i 16 px,
+   e i riquadri degli accordi sono piccoli sul telefono. */
+@media (pointer: coarse) {
+  #search, select { font-size: 16px; }
+  .mark::after { inset: -12px -8px; }
+}
 #library-list { flex: 1; min-height: 0; overflow-y: auto; padding: 1.1rem; display: grid; align-content: start; gap: 1.6rem; }
 h3 { margin: 0; font-size: .9375rem; font-weight: 600; }
 #library-list h3 { margin-bottom: .6rem; }

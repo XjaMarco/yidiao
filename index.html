@@ -58,6 +58,7 @@
     <p id="status" role="status"></p>
     <progress id="progress" max="1" value="0" aria-label="Lettura in corso" data-label="progress" hidden></progress>
     <button type="button" id="add" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M12 9v6M9 12h6"/></svg><span data-t="add">Aggiungi accordo</span></button>
+    <button type="button" id="report-open" class="quiet" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg><span data-t="report">Segnala un errore</span></button>
   </div>
 
   <section class="side on-chords">
@@ -179,6 +180,21 @@
         </div>
       </div>
     </details>
+  </form>
+</dialog>
+<dialog id="report" aria-labelledby="report-title">
+  <form method="dialog">
+    <div class="title">
+      <h2 id="report-title" data-t="reportTitle">Segnala una lettura sbagliata</h2>
+    </div>
+    <p id="report-text" data-t="reportText">Invia allo sviluppatore l'immagine di questo spartito e gli accordi letti, per migliorare il riconoscimento. Non invia altro.</p>
+    <label for="report-note" data-t="reportNote">Cosa non va? (facoltativo)</label>
+    <textarea id="report-note" rows="3" maxlength="1000" data-placeholder="reportPlaceholder"></textarea>
+    <p id="report-status" role="status"></p>
+    <div class="actions">
+      <button type="button" id="report-cancel" data-t="cancel">Annulla</button>
+      <button type="submit" id="report-send" class="button dark" data-t="send">Invia</button>
+    </div>
   </form>
 </dialog>
 <script type="module" src="js/app.js"></script>

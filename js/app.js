@@ -9,12 +9,13 @@ import { recognize, reread, toReadingSize } from './ocr.js';
 import { fontsReady, grayscale, render } from './render.js';
 import { initTuner, renderTuner, stopTuner } from './tuner.js';
 import { initMetronome, renderMetronome, setSheetTempo } from './metronome.js';
+import { REPORT_TO, sendReport } from './report.js';
 
 const $ = id => document.getElementById(id);
 const MAX_SIDE = 5000;
 
 const ctx = $('canvas').getContext('2d', { willReadFrequently: true });
-const state = { source: null, name: '', items: [], from: null, to: null, reading: null, run: 0 };
+const state = { source: null, name: '', items: [], from: null, to: null, reading: null, words: [], run: 0 };
 let editing = null;
 
 /**
@@ -156,7 +157,7 @@ async function open(file) {
   sctx.fillStyle = '#fff';
   sctx.fillRect(0, 0, source.width, source.height);
   sctx.drawImage(bitmap, 0, 0, source.width, source.height);
-  Object.assign(state, { source, name: file.name?.replace(/\.[^.]+$/, '') || t('sheet'), items: [], reading: null });
+  Object.assign(state, { source, name: file.name?.replace(/\.[^.]+$/, '') || t('sheet'), items: [], reading: null, words: [] });
   setDrawing(false);
   setSheetTempo(null);
   $('sheet').style.setProperty('--ratio', source.width / source.height);
@@ -172,6 +173,7 @@ async function open(file) {
     const page = grayscale(canvas.getContext('2d'));
     state.reading = { page, zoom };
     const words = await recognize(canvas, p => run === state.run && say('reading', false, p * 0.8));
+    state.words = words;
     const { key, items, tempo } = detect(words, canvas.height);
     setSheetTempo(tempo);
     if (run === state.run) say('checking', false, 0.85);
@@ -198,7 +200,7 @@ function scaleItem(item, k) {
 }
 
 function busy(on) {
-  for (const id of ['add', 'share', 'download', 'from']) $(id).disabled = on;
+  for (const id of ['add', 'share', 'download', 'from', 'report-open']) $(id).disabled = on;
 }
 
 $('file').onchange = e => { open(e.target.files[0]); e.target.value = ''; };
@@ -351,6 +353,36 @@ $('share').onclick = async () => {
     await navigator.share({ files: [await toFile()] });
   } catch (err) {
     if (err.name !== 'AbortError') say('shareFailed', true);
+  }
+};
+
+// --- Segnalazione ---
+
+$('report-open').hidden = !REPORT_TO;
+$('report-open').onclick = () => {
+  $('report-status').textContent = '';
+  $('report-status').classList.remove('error');
+  $('report-send').disabled = false;
+  $('report').showModal();
+};
+$('report-cancel').onclick = () => $('report').close();
+$('report').querySelector('form').onsubmit = async e => {
+  e.preventDefault();
+  const { name, from, to, items, words, reading } = state;
+  $('report-send').disabled = true;
+  $('report-status').classList.remove('error');
+  $('report-status').textContent = t('reportSending');
+  try {
+    const size = reading && { width: reading.page.width, height: reading.page.height, zoom: reading.zoom };
+    await sendReport({ name, from, to, items, words, size, lang: language(), note: $('report-note').value }, state.source);
+    $('report-status').textContent = t('reportSent');
+    $('report-note').value = '';
+    setTimeout(() => $('report').close(), 1500);
+  } catch (err) {
+    console.error(err);
+    $('report-status').textContent = t('reportFailed');
+    $('report-status').classList.add('error');
+    $('report-send').disabled = false;
   }
 };
 
